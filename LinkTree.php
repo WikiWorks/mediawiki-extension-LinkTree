@@ -1,4 +1,5 @@
 <?php
+
 /**
  * LinkTree extension - Adds a #linktree parser functions for creating a bullet tree of links in the page and links in those pages etc
  *
@@ -11,10 +12,11 @@
 
 if( !defined( 'MEDIAWIKI' ) ) die( 'Not an entry point.' );
 
-define( 'LINKTREE_VERSION','1.0.2, 2012-05-11' );
+define( 'LINKTREE_VERSION','1.1.0, 2025-01-13' );
+
+use MediaWiki\MediaWikiServices;
 
 $wgLinkTreeMaxChr = false;
-$wgExtensionFunctions[] = 'wfSetupLinkTree';
 $wgExtensionCredits['parserhook'][] = array(
 	'path'           => __FILE__,
 	'name'           => 'LinkTree',
@@ -28,21 +30,24 @@ $dir = dirname( __FILE__ ) . '/';
 $wgExtensionMessagesFiles['LinkTree'] = $dir . 'LinkTree.i18n.php';
 $wgExtensionMessagesFiles['LinkTreeMagic'] = $dir . 'LinkTree.i18n.magic.php';
 
+$wgHooks['ParserFirstCallInit'][] = 'LinkTree::onParserFirstCallInit';
+
 class LinkTree {
 
 	var $exclusions = array();
 
-	function __construct() {
-		global $wgOut, $wgHooks, $wgParser;
-		$wgParser->setFunctionHook( 'linktree', array( $this, 'expandLinkTree' ) );
+	public static function onParserFirstCallInit ( $parser ) {
+		global $wgLinkTreeInstance;
+		$wgLinkTreeInstance ??= new LinkTree();
+		$parser->setFunctionHook( 'linktree', [ $wgLinkTreeInstance, 'expandLinkTree' ] );
 	}
 
 	public function expandLinkTree( &$parser, $limit ) {
-		$parser->disableCache();
+		// $parser->disableCache();
 
 		// Build exclusions list (if category, add all members to list)
 		$exclusions = array();
-		$dbr  = &wfGetDB( DB_SLAVE );
+		$dbr  = MediaWikiServices::getInstance()->getDBLoadBalancer()->getConnection( DB_REPLICA );
 		$cl   = $dbr->tableName( 'categorylinks' );
 		$args = func_get_args();
 		array_shift( $args );
@@ -93,7 +98,7 @@ class LinkTree {
 	 * Return a list of titles for links out from the passed title
 	 */
 	function getLinksFrom( $title ) {
-		$dbr = wfGetDB( DB_SLAVE );
+		$dbr = MediaWikiServices::getInstance()->getDBLoadBalancer()->getConnection( DB_REPLICA );
 		$res = $dbr->select(
 			array( 'page', 'pagelinks' ),
 			array( 'pl_namespace', 'pl_title' ),
@@ -112,9 +117,4 @@ class LinkTree {
 		return $links;
 	}
 
-}
-
-function wfSetupLinkTree() {
-	global $wgLinkTree;
-	$wgLinkTree = new LinkTree();
 }
