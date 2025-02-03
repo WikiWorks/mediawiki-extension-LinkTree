@@ -98,22 +98,13 @@ class LinkTree {
 	 * Return a list of titles for links out from the passed title
 	 */
 	function getLinksFrom( $title ) {
-		$dbr = MediaWikiServices::getInstance()->getDBLoadBalancer()->getConnection( DB_REPLICA );
-		$res = $dbr->select(
-			array( 'page', 'pagelinks' ),
-			array( 'pl_namespace', 'pl_title' ),
-			array( 'pl_from' => $title->getArticleId() ),
-			__METHOD__,
-			array(),
-			array(
-				'page' => array(
-					'LEFT JOIN',
-					array( 'pl_namespace=page_namespace', 'pl_title=page_title' )
-				)
-			)
-		);
-		$links = array();
-		foreach( $res as $row ) $links[] = Title::makeTitle( $row->pl_namespace, $row->pl_title );
+		$backlinkCache = MediaWikiServices::getInstance()->getBacklinkCacheFactory()
+						->getBacklinkCache( $title );
+		$iter = $backlinkCache->getLinkPages( 'pagelinks' );
+		$links = [];
+		foreach ( $iter as $page ) {
+			$links[] = Title::newFromPageIdentity( $page );
+		}
 		return $links;
 	}
 
