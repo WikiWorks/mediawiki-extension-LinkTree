@@ -36,9 +36,13 @@ class LinkTree {
 
 	var $exclusions = array();
 
+	function __construct() {
+		# Only necessary so linktree isn't called for PHP <= 8.0
+	}
+
 	public static function onParserFirstCallInit ( $parser ) {
 		global $wgLinkTreeInstance;
-		$wgLinkTreeInstance ??= new LinkTree();
+		$wgLinkTreeInstance ??= new self();
 		$parser->setFunctionHook( 'linktree', [ $wgLinkTreeInstance, 'expandLinkTree' ] );
 	}
 
