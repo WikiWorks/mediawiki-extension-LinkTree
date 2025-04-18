@@ -107,7 +107,7 @@ class LinkTree {
 		$iter = $backlinkCache->getLinkPages( 'pagelinks' );
 		$links = [];
 		foreach ( $iter as $page ) {
-			$links[] = Title::newFromPageIdentity( $page );
+			$links[] = Title::castFromPageIdentity( $page );
 		}
 		return $links;
 	}
