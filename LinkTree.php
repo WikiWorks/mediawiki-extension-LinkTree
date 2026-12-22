@@ -14,7 +14,9 @@ if( !defined( 'MEDIAWIKI' ) ) die( 'Not an entry point.' );
 
 define( 'LINKTREE_VERSION','1.1.0, 2025-01-13' );
 
+use MediaWiki\Category\Category;
 use MediaWiki\MediaWikiServices;
+use MediaWiki\Title\Title;
 
 $wgLinkTreeMaxChr = false;
 $wgExtensionCredits['parserhook'][] = array(
@@ -51,8 +53,6 @@ class LinkTree {
 
 		// Build exclusions list (if category, add all members to list)
 		$exclusions = array();
-		$dbr  = MediaWikiServices::getInstance()->getDBLoadBalancer()->getConnection( DB_REPLICA );
-		$cl   = $dbr->tableName( 'categorylinks' );
 		$args = func_get_args();
 		array_shift( $args );
 		array_shift( $args );
@@ -60,10 +60,9 @@ class LinkTree {
 			$title = Title::newFromText( $arg );
 			$exclusions[$title->getPrefixedText()] = 1;
 			if( $title->getNamespace() == NS_CATEGORY ) {
-				$cat  = $dbr->addQuotes( $title->getDBkey() );
-				$res  = $dbr->select( $cl, 'cl_from', "cl_to = $cat" );
-				while( $row = $dbr->fetchRow( $res ) ) $exclusions[Title::newFromID( $row[0] )->getPrefixedText()] = 1;
-				$dbr->freeResult( $res );
+				foreach ( Category::newFromTitle( $title )->getMembers() as $member ) {
+					$exclusions[$member->getPrefixedText()] = 1;
+				}
 			}
 		}
 		$this->exclusions = array_keys( $exclusions );
